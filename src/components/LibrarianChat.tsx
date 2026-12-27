@@ -127,7 +127,6 @@ export function LibrarianChat({
     if (!autoText) return;
 
     autoSentRef.current = true;
-    let cancelled = false;
     const bookSlug = focusBook?.slug;
 
     fetch("/api/librarian", {
@@ -145,13 +144,12 @@ export function LibrarianChat({
           assistantMessage?: LibrarianChatMessage;
           error?: string;
         }) => {
-          if (cancelled) return;
           if (data.userMessage && data.assistantMessage) {
-            setMessages((prev) => [
-              ...prev,
-              data.userMessage!,
-              data.assistantMessage!,
-            ]);
+            setMessages((prev) =>
+              prev.some((m) => m.id === data.userMessage!.id)
+                ? prev
+                : [...prev, data.userMessage!, data.assistantMessage!]
+            );
             setActiveFocusBook(null);
           } else if (data.error) {
             setErrorMsg(data.error);
@@ -159,14 +157,8 @@ export function LibrarianChat({
         }
       )
       .catch(() => {
-        if (!cancelled) {
-          setErrorMsg("网络连接异常，请检查本地服务是否正常运行。");
-        }
+        setErrorMsg("网络连接异常，请检查本地服务是否正常运行。");
       });
-
-    return () => {
-      cancelled = true;
-    };
   }, [initialQuery, focusBook]);
 
   function handleFormSubmit(e: FormEvent) {
